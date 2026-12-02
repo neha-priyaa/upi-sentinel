@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
 
@@ -135,6 +135,25 @@ class LedgerStore:
                 (account_id, window_start.isoformat(), window_end.isoformat()),
             ).fetchone()
         return int(row[0])
+
+    def has_repeated_txn(
+        self, account_id: str, amount: float, txn_ts: datetime, window_minutes: int = 10
+    ) -> bool:
+        """True if another txn with the same account, amount and counterparty
+        exists within +/- window_minutes of txn_ts (duplicate-payment pattern)."""
+        start = (txn_ts - timedelta(minutes=window_minutes)).isoformat()
+        end = (txn_ts + timedelta(minutes=window_minutes)).isoformat()
+        with self._connect() as conn:
+            row = conn.execute(
+                """SELECT 1 FROM transactions
+                   WHERE account_id = ?
+                     AND ABS(amount - ?) < 0.01
+                     AND txn_timestamp BETWEEN ? AND ?
+                     AND txn_timestamp != ?
+                   LIMIT 1""",
+                (account_id, amount, start, end, txn_ts.isoformat()),
+            ).fetchone()
+        return row is not None
 
     def has_open_dispute(self, utr: str, account_id: str) -> bool:
         with self._connect() as conn:

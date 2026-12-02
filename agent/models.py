@@ -129,8 +129,8 @@ class FraudIndicators(BaseModel):
         """Names of every indicator that fired."""
         return [
             field
-            for field in self.model_fields
-            if field not in ("reasons",) and getattr(self, field)
+            for field in FraudIndicators.model_fields
+            if field != "reasons" and getattr(self, field)
         ]
 
     def worst_rating(self) -> RiskRating:
