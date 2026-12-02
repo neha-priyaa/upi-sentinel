@@ -121,6 +121,7 @@ class FraudIndicators(BaseModel):
     insufficient_evidence: bool = False
     outside_tat_window: bool = False
     merchant_inactive: bool = False
+    input_reference_mismatch: bool = False
 
     reasons: list[str] = Field(default_factory=list)
 
@@ -142,6 +143,7 @@ class FraudIndicators(BaseModel):
             "identity_mismatch",
             "unauthorized_allegation",
             "velocity_anomaly",
+            "input_reference_mismatch",
         }
         medium = {
             "duplicate_claim",

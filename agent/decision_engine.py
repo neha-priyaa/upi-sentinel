@@ -49,6 +49,7 @@ _FLAG_RULES = [
     ("ledger_conflict", "Ledger state conflicts with the customer's claim."),
     ("insufficient_evidence", "Required dispute information missing or unclassifiable."),
     ("outside_tat_window", "Claim falls outside the dispute TAT window."),
+    ("input_reference_mismatch", "Cited UTR disagrees between the intake form and the complaint text."),
 ]
 
 

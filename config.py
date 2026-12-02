@@ -80,6 +80,7 @@ BLOCKING_INDICATORS = {
     "ledger_conflict",
     "insufficient_evidence",
     "outside_tat_window",
+    "input_reference_mismatch",
 }
 
 # ---------------------------------------------------------------------------
