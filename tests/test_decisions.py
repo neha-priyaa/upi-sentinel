@@ -21,9 +21,15 @@ from agent.models import (
 from datetime import datetime
 
 
-def make_record(status="FAILED", reversed_=False, amount=2499.0,
-                account_id="ACC100001", utr="41010020000101",
-                merchant_status="ACTIVE", merchant="ZippyCart Online"):
+def make_record(
+    status="FAILED",
+    reversed_=False,
+    amount=2499.0,
+    account_id="ACC100001",
+    utr="41010020000101",
+    merchant_status="ACTIVE",
+    merchant="ZippyCart Online",
+):
     return LedgerRecord(
         utr=utr,
         account_id=account_id,
@@ -39,17 +45,26 @@ def make_record(status="FAILED", reversed_=False, amount=2499.0,
     )
 
 
-def make_ext(category=DisputeCategory.DEBITED_NOT_CREDITED, amount=2499.0,
-             utr="41010020000101", upi_id="aarav.sharma@okhdfc"):
+def make_ext(
+    category=DisputeCategory.DEBITED_NOT_CREDITED,
+    amount=2499.0,
+    utr="41010020000101",
+    upi_id="aarav.sharma@okhdfc",
+):
     return DisputeExtraction(
-        utr=utr, upi_id=upi_id, claimed_amount=amount, category=category,
-        customer_statement="test", confidence=0.7,
+        utr=utr,
+        upi_id=upi_id,
+        claimed_amount=amount,
+        category=category,
+        customer_statement="test",
+        confidence=0.7,
     )
 
 
 def found(record):
-    return LedgerVerification(ledger_status=LedgerStatus.FOUND, record=record,
-                              checks={"utr_exists": True})
+    return LedgerVerification(
+        ledger_status=LedgerStatus.FOUND, record=record, checks={"utr_exists": True}
+    )
 
 
 NOT_FOUND = LedgerVerification(ledger_status=LedgerStatus.NOT_FOUND)
@@ -147,8 +162,11 @@ def test_missing_information_flagged():
 
 def test_unauthorized_never_auto_refunds():
     ext = make_ext(category=DisputeCategory.UNAUTHORIZED)
-    verdict = decide(ext, found(make_record(status="FAILED")),
-                     FraudIndicators(unauthorized_allegation=True))
+    verdict = decide(
+        ext,
+        found(make_record(status="FAILED")),
+        FraudIndicators(unauthorized_allegation=True),
+    )
     assert verdict.decision is Decision.FLAG_FOR_MANUAL_INVESTIGATION
     assert Decision.AUTO_REFUND != verdict.decision
 
@@ -204,8 +222,12 @@ def test_outside_tat_window_flagged():
 def test_inactive_merchant_failed_txn_still_auto_refunds():
     """Merchant health does not gate bank-side failed-transaction refunds;
     the indicator raises risk to MEDIUM but does not block."""
-    record = make_record(status="FAILED", merchant_status="INACTIVE",
-                         merchant="Sunrise Travels", utr="41010020000106")
+    record = make_record(
+        status="FAILED",
+        merchant_status="INACTIVE",
+        merchant="Sunrise Travels",
+        utr="41010020000106",
+    )
     ind = FraudIndicators(merchant_inactive=True)
     verdict = decide(make_ext(amount=1500.0, utr="41010020000106"), found(record), ind)
     assert verdict.decision is Decision.AUTO_REFUND
@@ -219,3 +241,20 @@ def test_inactive_merchant_failed_txn_still_auto_refunds():
 def test_verdict_is_deterministic():
     inputs = (make_ext(), found(make_record()), FraudIndicators())
     assert decide(*inputs) == decide(*inputs)
+
+
+# --- Claimed datetime vs ledger timestamp conflict ----------------------------
+
+
+def test_datetime_conflict_flagged_medium():
+    ind = FraudIndicators(datetime_conflict=True)
+    verdict = decide(make_ext(), found(make_record()), ind)
+    assert verdict.decision is Decision.FLAG_FOR_MANUAL_INVESTIGATION
+    assert verdict.risk_rating is RiskRating.MEDIUM
+    assert "datetime_conflict" in verdict.triggered_rules
+
+
+def test_datetime_conflict_is_a_blocking_indicator():
+    import config
+
+    assert "datetime_conflict" in config.BLOCKING_INDICATORS

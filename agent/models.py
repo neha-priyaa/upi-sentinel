@@ -20,13 +20,15 @@ from pydantic import BaseModel, Field
 class DisputeCategory(str, Enum):
     """Supported dispute categories (Step 2 of the workflow)."""
 
-    DEBITED_NOT_CREDITED = "debited_not_credited"      # money debited, beneficiary not credited
-    UNAUTHORIZED = "unauthorized"                       # transaction customer never authorised
-    DUPLICATE_PAYMENT = "duplicate_payment"             # same payment captured twice
-    FAILED_TRANSACTION = "failed_transaction"           # txn failed, money stuck
-    INCORRECT_AMOUNT = "incorrect_amount"               # wrong amount debited
-    MERCHANT_DISPUTE = "merchant_dispute"               # goods/service not received etc.
-    UNKNOWN = "unknown"                                 # parser could not classify
+    DEBITED_NOT_CREDITED = (
+        "debited_not_credited"  # money debited, beneficiary not credited
+    )
+    UNAUTHORIZED = "unauthorized"  # transaction customer never authorised
+    DUPLICATE_PAYMENT = "duplicate_payment"  # same payment captured twice
+    FAILED_TRANSACTION = "failed_transaction"  # txn failed, money stuck
+    INCORRECT_AMOUNT = "incorrect_amount"  # wrong amount debited
+    MERCHANT_DISPUTE = "merchant_dispute"  # goods/service not received etc.
+    UNKNOWN = "unknown"  # parser could not classify
 
 
 class Decision(str, Enum):
@@ -67,7 +69,9 @@ class WebhookStatus(str, Enum):
 class DisputeExtraction(BaseModel):
     """Structured dispute facts extracted from free text (untrusted input)."""
 
-    utr: Optional[str] = Field(None, description="UPI reference number claimed by customer")
+    utr: Optional[str] = Field(
+        None, description="UPI reference number claimed by customer"
+    )
     upi_id: Optional[str] = Field(None, description="Payer VPA mentioned in complaint")
     claimed_amount: Optional[float] = Field(None, gt=0)
     txn_datetime: Optional[datetime] = Field(None)
@@ -122,6 +126,7 @@ class FraudIndicators(BaseModel):
     outside_tat_window: bool = False
     merchant_inactive: bool = False
     input_reference_mismatch: bool = False
+    datetime_conflict: bool = False
 
     reasons: list[str] = Field(default_factory=list)
 
@@ -153,6 +158,7 @@ class FraudIndicators(BaseModel):
             "insufficient_evidence",
             "outside_tat_window",
             "merchant_inactive",
+            "datetime_conflict",
         }
         fired = set(self.triggered)
         if fired & high:

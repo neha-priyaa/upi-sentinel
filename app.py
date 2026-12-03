@@ -77,45 +77,115 @@ CSS = """
 st.markdown(CSS, unsafe_allow_html=True)
 
 VERDICT_STYLE = {
-    Decision.AUTO_REFUND: ("good", "✅ AUTO-REFUND AUTHORIZED", "Deterministic rules cleared this dispute for automatic refund."),
-    Decision.REJECT: ("bad", "⛔ CLAIM REJECTED", "Evidence proves this claim is invalid under business rules."),
-    Decision.FLAG_FOR_MANUAL_INVESTIGATION: ("warn", "🚩 FLAGGED FOR MANUAL INVESTIGATION", "Fail-safe escalation — an investigator must review before any payout."),
+    Decision.AUTO_REFUND: (
+        "good",
+        "✅ AUTO-REFUND AUTHORIZED",
+        "Deterministic rules cleared this dispute for automatic refund.",
+    ),
+    Decision.REJECT: (
+        "bad",
+        "⛔ CLAIM REJECTED",
+        "Evidence proves this claim is invalid under business rules.",
+    ),
+    Decision.FLAG_FOR_MANUAL_INVESTIGATION: (
+        "warn",
+        "🚩 FLAGGED FOR MANUAL INVESTIGATION",
+        "Fail-safe escalation — an investigator must review before any payout.",
+    ),
 }
 
 RISK_CHIP = {"LOW": "good", "MEDIUM": "warn", "HIGH": "bad"}
 
 EXAMPLES = [
     ("— Load a demo scenario —", None),
-    ("1 · Eligible failed txn → AUTO-REFUND", dict(
-        account="ACC100001", utr="41010020000101",
-        complaint="I paid Rs 2499 to ZippyCart Online on 2nd December at 6:45 pm but the money was debited and the merchant never received it. Transaction reference number is 41010020000101. Please refund. My UPI is aarav.sharma@okhdfc.")),
-    ("2 · Unauthorized claim on SUCCESS txn → FLAG", dict(
-        account="ACC100002", utr="41010020000102",
-        complaint="Someone has done a fraud transaction of 44999 rupees from my account without my knowledge yesterday night 9:05pm. UPI reference 41010020000102. I did not authorize this payment at all.")),
-    ("3 · Already refunded → REJECT", dict(
-        account="ACC100004", utr="41010020000105",
-        complaint="My payment of Rs 1499 to StreamFlix India failed and money is stuck. Ref 41010020000105. Please refund immediately.")),
-    ("4 · Amount mismatch (claims 15000, ledger 1500) → FLAG", dict(
-        account="ACC100005", utr="41010020000106",
-        complaint="Sunrise Travels debited Rs 15000 from my account on 29 Nov 11:20am and transaction failed, nothing delivered. Ref 41010020000106. Refund my 15000.")),
-    ("5 · High-velocity account → FLAG", dict(
-        account="ACC100007", utr="41010020000207",
-        complaint="Payment of Rs 1460.75 failed on 2 Dec, money debited not credited. Ref 41010020000207. Refund please.")),
-    ("6 · Ledger says SUCCESS but claim says failed → FLAG", dict(
-        account="ACC100008", utr="41010020000108",
-        complaint="Payment of Rs 860.75 to FreshKart Grocers failed, money stuck. Ref 41010020000108. Refund please.")),
-    ("7 · Duplicate pair → FLAG (repeated txns)", dict(
-        account="ACC100003", utr="41010020000104",
-        complaint="I was charged twice! My account was debited 684.50 two times within 3 minutes for UrbanEats Delivery order. Ref no 41010020000104. Duplicate payment, refund one.")),
-    ("8 · Missing UTR → fail-safe FLAG", dict(
-        account="ACC100006", utr="",
-        complaint="Money was debited from my account but nothing was credited, please help.")),
-    ("9 · Garbage / unclassifiable → fail-safe FLAG", dict(
-        account="ACC100010", utr="",
-        complaint="hello what is this app I want to know my balance statement please")),
-    ("10 · Repeat a claim → REJECT (duplicate dispute)", dict(
-        account="ACC100002", utr="41010020000102",
-        complaint="Fraud transaction of 44999 rupees without my knowledge. UPI reference 41010020000102. I did not authorize it.")),
+    (
+        "1 · Eligible failed txn → AUTO-REFUND",
+        dict(
+            account="ACC100001",
+            utr="41010020000101",
+            complaint="I paid Rs 2499 to ZippyCart Online on 2nd December at 6:45 pm but the money was debited and the merchant never received it. Transaction reference number is 41010020000101. Please refund. My UPI is aarav.sharma@okhdfc.",
+        ),
+    ),
+    (
+        "2 · Unauthorized claim on SUCCESS txn → FLAG",
+        dict(
+            account="ACC100002",
+            utr="41010020000102",
+            complaint="Someone has done a fraud transaction of 44999 rupees from my account without my knowledge yesterday night 9:05pm. UPI reference 41010020000102. I did not authorize this payment at all.",
+        ),
+    ),
+    (
+        "3 · Already refunded → REJECT",
+        dict(
+            account="ACC100004",
+            utr="41010020000105",
+            complaint="My payment of Rs 1499 to StreamFlix India failed and money is stuck. Ref 41010020000105. Please refund immediately.",
+        ),
+    ),
+    (
+        "4 · Amount mismatch (claims 15000, ledger 1500) → FLAG",
+        dict(
+            account="ACC100005",
+            utr="41010020000106",
+            complaint="Sunrise Travels debited Rs 15000 from my account on 29 Nov 11:20am and transaction failed, nothing delivered. Ref 41010020000106. Refund my 15000.",
+        ),
+    ),
+    (
+        "5 · High-velocity account → FLAG",
+        dict(
+            account="ACC100007",
+            utr="41010020000207",
+            complaint="Payment of Rs 1460.75 failed on 2 Dec, money debited not credited. Ref 41010020000207. Refund please.",
+        ),
+    ),
+    (
+        "6 · Ledger says SUCCESS but claim says failed → FLAG",
+        dict(
+            account="ACC100008",
+            utr="41010020000108",
+            complaint="Payment of Rs 860.75 to FreshKart Grocers failed, money stuck. Ref 41010020000108. Refund please.",
+        ),
+    ),
+    (
+        "7 · Duplicate pair → FLAG (repeated txns)",
+        dict(
+            account="ACC100003",
+            utr="41010020000104",
+            complaint="I was charged twice! My account was debited 684.50 two times within 3 minutes for UrbanEats Delivery order. Ref no 41010020000104. Duplicate payment, refund one.",
+        ),
+    ),
+    (
+        "8 · Missing UTR → fail-safe FLAG",
+        dict(
+            account="ACC100006",
+            utr="",
+            complaint="Money was debited from my account but nothing was credited, please help.",
+        ),
+    ),
+    (
+        "9 · Garbage / unclassifiable → fail-safe FLAG",
+        dict(
+            account="ACC100010",
+            utr="",
+            complaint="hello what is this app I want to know my balance statement please",
+        ),
+    ),
+    (
+        "10 · Wrong-date claim → FLAG (datetime check)",
+        dict(
+            account="ACC100009",
+            utr="41010020000109",
+            complaint="RelianceMedPlus charged me Rs 540 on 5th October at 8:12 pm and the transaction failed, my money was debited but never credited. Ref 41010020000109. Please refund. My UPI is karan.joshi@axl.",
+        ),
+    ),
+    (
+        "11 · Repeat a claim → REJECT (duplicate dispute)",
+        dict(
+            account="ACC100002",
+            utr="41010020000102",
+            complaint="Fraud transaction of 44999 rupees without my knowledge. UPI reference 41010020000102. I did not authorize it.",
+        ),
+    ),
 ]
 
 # ---------------------------------------------------------------------------
@@ -137,13 +207,17 @@ def render_audit(audit: AuditRecord, store: LedgerStore) -> None:
 
     risk_chip = RISK_CHIP[audit.fraud_risk_rating.value]
     parser_chip = "info" if audit.parser_used.value == "openai" else "grey"
-    parser_label = "LLM extraction (OpenAI)" if audit.parser_used.value == "openai" else "Deterministic fallback parser"
+    parser_label = (
+        "LLM extraction (OpenAI)"
+        if audit.parser_used.value == "openai"
+        else "Deterministic fallback parser"
+    )
     st.markdown(
         f'<span class="chip {risk_chip}">RISK: {audit.fraud_risk_rating.value}</span>'
         f'<span class="chip info">{audit.audit_id}</span>'
         f'<span class="chip {parser_chip}">{parser_label} · confidence {audit.extraction.confidence:.2f}</span>'
         f'<span class="chip {"good" if audit.webhook_status is WebhookStatus.SENT else "warn"}">'
-        f'NPCI: {audit.webhook_status.value}</span>',
+        f"NPCI: {audit.webhook_status.value}</span>",
         unsafe_allow_html=True,
     )
 
@@ -153,8 +227,12 @@ def render_audit(audit: AuditRecord, store: LedgerStore) -> None:
         v = audit.ledger_verification
         st.markdown(f'<div class="card">', unsafe_allow_html=True)
         st.write(f"**UTR:** {audit.utr or '—'}")
-        st.write(f"**Verified amount:** {'₹{:,.2f}'.format(audit.verified_amount) if audit.verified_amount is not None else '—'}")
-        st.write(f"**Claimed amount:** {'₹{:,.2f}'.format(audit.claimed_amount) if audit.claimed_amount is not None else 'not stated'}")
+        st.write(
+            f"**Verified amount:** {'₹{:,.2f}'.format(audit.verified_amount) if audit.verified_amount is not None else '—'}"
+        )
+        st.write(
+            f"**Claimed amount:** {'₹{:,.2f}'.format(audit.claimed_amount) if audit.claimed_amount is not None else 'not stated'}"
+        )
         st.write(f"**Ledger status:** {v.ledger_status.value}")
         for check, ok in (v.checks or {}).items():
             st.write(f"{'✅' if ok else '❌'} {check.replace('_', ' ')}")
@@ -163,15 +241,22 @@ def render_audit(audit: AuditRecord, store: LedgerStore) -> None:
         st.markdown("</div>", unsafe_allow_html=True)
 
         st.markdown("#### 📌 Recommended next action")
-        st.markdown(f'<div class="card">{audit.recommended_next_action}</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="card">{audit.recommended_next_action}</div>',
+            unsafe_allow_html=True,
+        )
 
-        if audit.final_verdict is Decision.AUTO_REFUND and audit.webhook_status is not WebhookStatus.SENT:
+        if (
+            audit.final_verdict is Decision.AUTO_REFUND
+            and audit.webhook_status is not WebhookStatus.SENT
+        ):
             if st.button("🔁 Re-send NPCI notification", key="resend"):
                 from webhook.simulator import NpciSimulator
 
                 sim = NpciSimulator(store=store)
                 status, event_id = sim.send_chargeback(
-                    audit_id=audit.audit_id, utr=audit.utr,
+                    audit_id=audit.audit_id,
+                    utr=audit.utr,
                     account_id=audit.account_id,
                     record=v.record,
                     verdict=Verdict(
@@ -194,8 +279,10 @@ def render_audit(audit: AuditRecord, store: LedgerStore) -> None:
                 st.markdown(f'<div class="reason">{r}</div>', unsafe_allow_html=True)
             st.markdown("</div>", unsafe_allow_html=True)
         else:
-            st.markdown('<div class="card">No fraud indicators fired — all checks clean.</div>',
-                        unsafe_allow_html=True)
+            st.markdown(
+                '<div class="card">No fraud indicators fired — all checks clean.</div>',
+                unsafe_allow_html=True,
+            )
 
         st.markdown("#### ⚙️ Rules triggered")
         st.code(", ".join(audit.business_rules_triggered) or "—", language="text")
@@ -213,8 +300,14 @@ with st.sidebar:
     st.caption("AI dispute audit & resolution agent\n\nZiro FDE prototype")
     page = st.radio(
         "Navigation",
-        ["📊 Overview", "🆕 New Dispute", "🔍 Audit Results",
-         "🏦 Transaction Ledger", "🗂 Audit History", "📡 Webhook Monitor"],
+        [
+            "📊 Overview",
+            "🆕 New Dispute",
+            "🔍 Audit Results",
+            "🏦 Transaction Ledger",
+            "🗂 Audit History",
+            "📡 Webhook Monitor",
+        ],
         label_visibility="collapsed",
     )
     st.divider()
@@ -239,13 +332,13 @@ if page.startswith("📊"):
     n_rej = bv.get("REJECT", 0)
     n_flag = bv.get("FLAG_FOR_MANUAL_INVESTIGATION", 0)
     st.markdown(
-        f'''<div class="kpi-grid">
+        f"""<div class="kpi-grid">
         <div class="kpi"><div class="num">{stats["total_disputes"]}</div><div class="lbl">Disputes processed</div></div>
         <div class="kpi teal"><div class="num">{n_auto}</div><div class="lbl">Auto-refunds</div></div>
         <div class="kpi red"><div class="num">{n_rej}</div><div class="lbl">Rejected</div></div>
         <div class="kpi amber"><div class="num">{n_flag}</div><div class="lbl">Manual investigations</div></div>
         <div class="kpi"><div class="num">{stats["high_risk"]}</div><div class="lbl">High-risk disputes</div></div>
-        </div>''',
+        </div>""",
         unsafe_allow_html=True,
     )
     st.divider()
@@ -260,7 +353,9 @@ if page.startswith("📊"):
         st.subheader("Latest audits")
         st.dataframe(pd.DataFrame(history), use_container_width=True, hide_index=True)
     else:
-        st.info("No disputes processed yet. Head to **New Dispute** and load a demo scenario.")
+        st.info(
+            "No disputes processed yet. Head to **New Dispute** and load a demo scenario."
+        )
 
 # ---------------------------------------------------------------------------
 # 2 · New Dispute
@@ -272,21 +367,31 @@ elif page.startswith("🆕"):
     pre = dict(EXAMPLES)[ex_name] or {}
     with st.form("dispute_form", clear_on_submit=False):
         complaint = st.text_area(
-            "Customer complaint (free text)", value=pre.get("complaint", ""), height=170,
+            "Customer complaint (free text)",
+            value=pre.get("complaint", ""),
+            height=170,
             placeholder="Describe what happened…",
         )
         c1, c2 = st.columns(2)
-        account_id = c1.text_input("Customer account ID", value=pre.get("account", ""),
-                                   placeholder="ACC100001")
-        form_utr = c2.text_input("UPI reference number (UTR)", value=pre.get("utr", ""),
-                                 placeholder="e.g. 41010020000101")
-        submitted = st.form_submit_button("⚡ Analyze Dispute", use_container_width=True)
+        account_id = c1.text_input(
+            "Customer account ID", value=pre.get("account", ""), placeholder="ACC100001"
+        )
+        form_utr = c2.text_input(
+            "UPI reference number (UTR)",
+            value=pre.get("utr", ""),
+            placeholder="e.g. 41010020000101",
+        )
+        submitted = st.form_submit_button(
+            "⚡ Analyze Dispute", use_container_width=True
+        )
 
     if submitted:
         if not complaint.strip():
             st.error("Complaint text is required.")
         else:
-            with st.spinner("Running pipeline: parse → verify → fraud checks → decision…"):
+            with st.spinner(
+                "Running pipeline: parse → verify → fraud checks → decision…"
+            ):
                 try:
                     audit = handle_dispute(
                         account_id=account_id.strip(),
@@ -296,7 +401,9 @@ elif page.startswith("🆕"):
                         send_webhook=True,
                     )
                     st.session_state["last_audit"] = audit
-                    st.success(f"Audit {audit.audit_id} recorded — verdict below and in Audit History.")
+                    st.success(
+                        f"Audit {audit.audit_id} recorded — verdict below and in Audit History."
+                    )
                     render_audit(audit, store)
                 except Exception as exc:  # noqa: BLE001
                     st.error(f"Pipeline error (fail-safe: nothing was refunded): {exc}")
@@ -320,12 +427,16 @@ elif page.startswith("🔍"):
 elif page.startswith("🏦"):
     st.title("Transaction Ledger (mock)")
     c1, c2 = st.columns([2.4, 1])
-    query = c1.text_input("Search UTR / account / UPI / merchant", placeholder="e.g. 4101002 or ACC100007")
+    query = c1.text_input(
+        "Search UTR / account / UPI / merchant", placeholder="e.g. 4101002 or ACC100007"
+    )
     status = c2.selectbox("Status filter", ["", "SUCCESS", "FAILED", "PENDING"])
     rows = store.search_transactions(query=query.strip(), status=status, limit=200)
     st.caption(f"{len(rows)} transaction(s)")
     if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True, height=460)
+        st.dataframe(
+            pd.DataFrame(rows), use_container_width=True, hide_index=True, height=460
+        )
 
 # ---------------------------------------------------------------------------
 # 5 · Audit History
@@ -339,7 +450,9 @@ elif page.startswith("🗂"):
     else:
         df = pd.DataFrame(history)
         st.dataframe(df, use_container_width=True, hide_index=True, height=420)
-        selected = st.selectbox("Inspect an audit record", ["—"] + [r["audit_id"] for r in history])
+        selected = st.selectbox(
+            "Inspect an audit record", ["—"] + [r["audit_id"] for r in history]
+        )
         if selected != "—":
             rec = store.get_audit(selected)
             import json
@@ -368,11 +481,15 @@ elif page.startswith("📡"):
             r = requests.get(f"{config.NPCI_WEBHOOK_URL}/health", timeout=2)
             c2.success(f"Mock switch: {r.json()}")
         except Exception as exc:  # noqa: BLE001
-            c2.warning(f"Mock switch not reachable ({exc}). Start it: `python -m webhook.api`")
+            c2.warning(
+                f"Mock switch not reachable ({exc}). Start it: `python -m webhook.api`"
+            )
     events = store.list_npci_events(limit=100)
     st.caption(f"{len(events)} simulated event(s)")
     if events:
-        df = pd.DataFrame(events)[["event_id", "audit_id", "utr", "response_status", "attempts", "created_at"]]
+        df = pd.DataFrame(events)[
+            ["event_id", "audit_id", "utr", "response_status", "attempts", "created_at"]
+        ]
         st.dataframe(df, use_container_width=True, hide_index=True, height=380)
         sel = st.selectbox("Inspect payload", ["—"] + [e["event_id"] for e in events])
         if sel != "—":
@@ -383,6 +500,10 @@ elif page.startswith("📡"):
                 st.write("**Request payload**")
                 st.json(json.loads(ev["payload"]))
                 st.write("**Response**")
-                st.json(json.loads(ev["response_body"]) if ev["response_body"] else None)
+                st.json(
+                    json.loads(ev["response_body"]) if ev["response_body"] else None
+                )
     else:
-        st.info("No webhook events yet — they fire automatically for AUTO-REFUND verdicts.")
+        st.info(
+            "No webhook events yet — they fire automatically for AUTO-REFUND verdicts."
+        )

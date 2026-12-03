@@ -77,34 +77,81 @@ _MERCHANT_SUFFIX_RE = re.compile(
 _CATEGORY_KEYWORDS: list[tuple[DisputeCategory, tuple[str, ...]]] = [
     (
         DisputeCategory.UNAUTHORIZED,
-        ("unauthorized", "un-authorised", "unauthorised", "fraud", "without my knowledge",
-         "did not authorize", "did not authorise", "didn't authorize", "not done by me",
-         "identity theft", "stole"),
+        (
+            "unauthorized",
+            "un-authorised",
+            "unauthorised",
+            "fraud",
+            "without my knowledge",
+            "did not authorize",
+            "did not authorise",
+            "didn't authorize",
+            "not done by me",
+            "identity theft",
+            "stole",
+        ),
     ),
     (
         DisputeCategory.DUPLICATE_PAYMENT,
-        ("twice", "duplicate", "double payment", "charged two times", "debited two times",
-         "two times", "two transactions", "charged again"),
+        (
+            "twice",
+            "duplicate",
+            "double payment",
+            "charged two times",
+            "debited two times",
+            "two times",
+            "two transactions",
+            "charged again",
+        ),
     ),
     (
         DisputeCategory.DEBITED_NOT_CREDITED,
-        ("debited", "not credited", "beneficiary", "receiver did not", "money was debited",
-         "deducted"),
+        (
+            "debited",
+            "not credited",
+            "beneficiary",
+            "receiver did not",
+            "money was debited",
+            "deducted",
+        ),
     ),
     (
         DisputeCategory.FAILED_TRANSACTION,
-        ("failed", "failure", "pending", "not completed", "did not go through",
-         "didn't go through", "declined", "stuck"),
+        (
+            "failed",
+            "failure",
+            "pending",
+            "not completed",
+            "did not go through",
+            "didn't go through",
+            "declined",
+            "stuck",
+        ),
     ),
     (
         DisputeCategory.INCORRECT_AMOUNT,
-        ("wrong amount", "incorrect amount", "extra amount", "more amount",
-         "excess amount", "overcharged", "wrong amt"),
+        (
+            "wrong amount",
+            "incorrect amount",
+            "extra amount",
+            "more amount",
+            "excess amount",
+            "overcharged",
+            "wrong amt",
+        ),
     ),
     (
         DisputeCategory.MERCHANT_DISPUTE,
-        ("merchant", "order", "service not", "not delivered", "refund from",
-         "canceled", "cancelled", "cashback"),
+        (
+            "merchant",
+            "order",
+            "service not",
+            "not delivered",
+            "refund from",
+            "canceled",
+            "cancelled",
+            "cashback",
+        ),
     ),
 ]
 
@@ -163,12 +210,19 @@ def _extract_datetime(text: str) -> Optional[datetime]:
     rel = _RELATIVE_RE.search(text)
     if chunk:
         try:
-            parsed = date_parser.parse(chunk, fuzzy=True, default=datetime.now())
+            # Midnight-normalised default: unstated time fields resolve to
+            # 00:00 (so an explicit wall-clock time in the text can merge, and
+            # an absent one is visibly 'not stated' rather than silently
+            # borrowed from the submission clock).
+            default = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+            parsed = date_parser.parse(chunk, fuzzy=True, default=default)
         except (ValueError, OverflowError):
             parsed = None
     if parsed is None and rel:
         base = datetime.now()
-        parsed = base - timedelta(days=1) if rel.group(1).lower() == "yesterday" else base
+        parsed = (
+            base - timedelta(days=1) if rel.group(1).lower() == "yesterday" else base
+        )
 
     # Merge a wall-clock time if the parsed value lacks one.
     if parsed is not None and parsed.hour == 0 and parsed.minute == 0:
@@ -222,8 +276,12 @@ def fallback_parse(text: str) -> DisputeExtraction:
 
     found = sum(
         1
-        for v in (_extract_utr(cleaned), upi_match.group(1) if upi_match else None,
-                  amount, _extract_datetime(cleaned))
+        for v in (
+            _extract_utr(cleaned),
+            upi_match.group(1) if upi_match else None,
+            amount,
+            _extract_datetime(cleaned),
+        )
         if v is not None
     )
     confidence = round(min(0.15 * found + cat_conf, 0.85), 2)
@@ -312,7 +370,9 @@ def parse_dispute(text: str, force_openai: bool = False) -> DisputeExtraction:
     """
     cleaned = (text or "").strip()
     if not cleaned:
-        return DisputeExtraction(customer_statement="", category=DisputeCategory.UNKNOWN)
+        return DisputeExtraction(
+            customer_statement="", category=DisputeCategory.UNKNOWN
+        )
 
     if force_openai or config.OPENAI_API_KEY:
         try:

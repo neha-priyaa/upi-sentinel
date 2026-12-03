@@ -31,25 +31,54 @@ from agent.models import (
 
 # Ordered rule table: (indicator, verdict-if-fired, rule id, explanation fragment)
 _REJECT_RULES = [
-    ("previously_refunded",
-     "Transaction was already reversed/refunded — claim is invalid."),
-    ("duplicate_claim",
-     "An open dispute for this transaction already exists from this account — "
-     "claim is demonstrably duplicate."),
+    (
+        "previously_refunded",
+        "Transaction was already reversed/refunded — claim is invalid.",
+    ),
+    (
+        "duplicate_claim",
+        "An open dispute for this transaction already exists from this account — "
+        "claim is demonstrably duplicate.",
+    ),
 ]
 
 _FLAG_RULES = [
-    ("record_missing", "No ledger record exists for the cited UTR — cannot verify the claim."),
-    ("multiple_claims_other_account", "A different account has disputed the same transaction."),
-    ("identity_mismatch", "Claimant identity does not match ledger ownership of the transaction."),
+    (
+        "record_missing",
+        "No ledger record exists for the cited UTR — cannot verify the claim.",
+    ),
+    (
+        "multiple_claims_other_account",
+        "A different account has disputed the same transaction.",
+    ),
+    (
+        "identity_mismatch",
+        "Claimant identity does not match ledger ownership of the transaction.",
+    ),
     ("amount_mismatch", "Claimed amount disagrees with the verified ledger amount."),
-    ("unauthorized_allegation", "Unauthorized transaction allegation — forensics required by policy."),
+    (
+        "unauthorized_allegation",
+        "Unauthorized transaction allegation — forensics required by policy.",
+    ),
     ("velocity_anomaly", "Unusual transaction velocity detected on the account."),
-    ("repeated_txns", "Duplicate-pattern transactions detected around this transaction."),
+    (
+        "repeated_txns",
+        "Duplicate-pattern transactions detected around this transaction.",
+    ),
     ("ledger_conflict", "Ledger state conflicts with the customer's claim."),
-    ("insufficient_evidence", "Required dispute information missing or unclassifiable."),
+    (
+        "insufficient_evidence",
+        "Required dispute information missing or unclassifiable.",
+    ),
     ("outside_tat_window", "Claim falls outside the dispute TAT window."),
-    ("input_reference_mismatch", "Cited UTR disagrees between the intake form and the complaint text."),
+    (
+        "input_reference_mismatch",
+        "Cited UTR disagrees between the intake form and the complaint text.",
+    ),
+    (
+        "datetime_conflict",
+        "Customer-claimed transaction date conflicts with the ledger record.",
+    ),
 ]
 
 
@@ -121,7 +150,9 @@ def decide(
             triggered_rules=triggered,
             risk_rating=indicators.worst_rating(),
             reasoning=reasoning,
-            recommended_action=_recommended_action(Decision.FLAG_FOR_MANUAL_INVESTIGATION, verification),
+            recommended_action=_recommended_action(
+                Decision.FLAG_FOR_MANUAL_INVESTIGATION, verification
+            ),
         )
 
     # --- AUTO_REFUND eligibility gate ---------------------------------------
@@ -135,7 +166,8 @@ def decide(
         and record is not None
         and record.status == "FAILED"
         and not record.reversed
-        and extraction.category in [DisputeCategory(c) for c in config.REFUND_ELIGIBLE_CATEGORIES]
+        and extraction.category
+        in [DisputeCategory(c) for c in config.REFUND_ELIGIBLE_CATEGORIES]
         and not blocking_fired
     )
     if gate_ok:
@@ -166,5 +198,7 @@ def decide(
         triggered_rules=triggered,
         risk_rating=indicators.worst_rating(),
         reasoning=reasoning,
-        recommended_action=_recommended_action(Decision.FLAG_FOR_MANUAL_INVESTIGATION, verification),
+        recommended_action=_recommended_action(
+            Decision.FLAG_FOR_MANUAL_INVESTIGATION, verification
+        ),
     )

@@ -4,6 +4,13 @@
 <h1>NPCI Webhook Monitor</h1>
 <div class="sim-note" style="max-width:640px;margin-bottom:14px">📡 <b>SIMULATION</b> — these events go to the mock dispute switch bundled in this app (<code class="inline">POST {{ switch_url }}/npci/chargeback</code>). Nothing outside this deployment is contacted.</div>
 <p class="muted">{{ events | length }} simulated event(s)</p>
+<div style="margin:4px 0 14px">
+  {% for status, n in webhook_summary.by_status.items() %}
+  <span class="chip {{ 'good' if status == 'SENT' else 'bad' if status == 'FAILED' else 'warn' }}">{{ status }}: {{ n }}</span>
+  {% endfor %}
+  <span class="chip info">retried events: {{ webhook_summary.retried_events }}</span>
+  <span class="chip grey">total attempts: {{ webhook_summary.total_attempts }}</span>
+</div>
 {% if events %}
 <table>
   <tr><th>Event ID</th><th>Audit</th><th>UTR</th><th>Status</th><th>Attempts</th><th>Time</th></tr>

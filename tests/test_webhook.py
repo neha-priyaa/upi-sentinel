@@ -49,8 +49,11 @@ def test_successful_send(store):
 
     requests.post = fake_post
     status, event_id = sim.send_chargeback(
-        audit_id="AUD-TEST", utr="41010020000101", account_id="ACC100001",
-        record=None, verdict=make_verdict(),
+        audit_id="AUD-TEST",
+        utr="41010020000101",
+        account_id="ACC100001",
+        record=None,
+        verdict=make_verdict(),
     )
     assert status is WebhookStatus.SENT
     assert event_id.startswith("NPCI-")
@@ -59,7 +62,9 @@ def test_successful_send(store):
     assert payload["simulation_label"].startswith("SIMULATION")
     assert payload["utr"] == "41010020000101"
     events = store.list_npci_events()
-    assert any(e["event_id"] == event_id and e["response_status"] == "SENT" for e in events)
+    assert any(
+        e["event_id"] == event_id and e["response_status"] == "SENT" for e in events
+    )
 
 
 # --- Required scenario 10: failure handling --------------------------------------
@@ -73,8 +78,11 @@ def test_timeout_handled_gracefully(store, monkeypatch):
 
     monkeypatch.setattr("webhook.simulator.requests.post", fake_post)
     status, event_id = sim.send_chargeback(
-        audit_id="AUD-TIMEOUT", utr="41010020000101", account_id="ACC100001",
-        record=None, verdict=make_verdict(),
+        audit_id="AUD-TIMEOUT",
+        utr="41010020000101",
+        account_id="ACC100001",
+        record=None,
+        verdict=make_verdict(),
     )
     assert status is WebhookStatus.TIMEOUT
     event = [e for e in store.list_npci_events() if e["event_id"] == event_id][0]
@@ -86,11 +94,16 @@ def test_connection_error_marks_unreachable(store, monkeypatch):
     sim = NpciSimulator(store=store)
     monkeypatch.setattr(
         "webhook.simulator.requests.post",
-        lambda *a, **k: (_ for _ in ()).throw(requests.exceptions.ConnectionError("down")),
+        lambda *a, **k: (_ for _ in ()).throw(
+            requests.exceptions.ConnectionError("down")
+        ),
     )
     status, _ = sim.send_chargeback(
-        audit_id="AUD-CONN", utr=None, account_id="ACC100001",
-        record=None, verdict=make_verdict(),
+        audit_id="AUD-CONN",
+        utr=None,
+        account_id="ACC100001",
+        record=None,
+        verdict=make_verdict(),
     )
     assert status is WebhookStatus.UNREACHABLE
 
@@ -105,8 +118,11 @@ def test_http_500_marks_failed_without_retry(store, monkeypatch):
 
     monkeypatch.setattr("webhook.simulator.requests.post", fake_post)
     status, _ = sim.send_chargeback(
-        audit_id="AUD-500", utr=None, account_id="ACC100001",
-        record=None, verdict=make_verdict(),
+        audit_id="AUD-500",
+        utr=None,
+        account_id="ACC100001",
+        record=None,
+        verdict=make_verdict(),
     )
     assert status is WebhookStatus.FAILED
     assert len(attempts) == 1  # HTTP errors are not retried
@@ -120,7 +136,9 @@ def test_audit_pipeline_survives_webhook_outage(store, monkeypatch):
 
     monkeypatch.setattr(
         "webhook.simulator.requests.post",
-        lambda *a, **k: (_ for _ in ()).throw(requests.exceptions.ConnectionError("down")),
+        lambda *a, **k: (_ for _ in ()).throw(
+            requests.exceptions.ConnectionError("down")
+        ),
     )
     audit = handle_dispute(
         "ACC100001",
@@ -140,10 +158,16 @@ def test_audit_pipeline_survives_webhook_outage(store, monkeypatch):
 
 def test_mock_switch_accepts_valid_notification():
     client = TestClient(app)
-    resp = client.post("/npci/chargeback", json=build_chargeback_payload(
-        audit_id="AUD-1", utr="41010020000101", account_id="ACC100001",
-        amount=2499.0, verdict=make_verdict(),
-    ))
+    resp = client.post(
+        "/npci/chargeback",
+        json=build_chargeback_payload(
+            audit_id="AUD-1",
+            utr="41010020000101",
+            account_id="ACC100001",
+            amount=2499.0,
+            verdict=make_verdict(),
+        ),
+    )
     assert resp.status_code == 200
     body = resp.json()
     assert body["ack"] is True

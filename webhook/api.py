@@ -53,8 +53,11 @@ class ChargebackNotification(BaseModel):
 @app.post("/npci/chargeback")
 def receive_chargeback(notification: ChargebackNotification) -> dict:
     """Mock switch: validate and acknowledge the notification."""
-    logger.info("Mock NPCI switch received event %s for audit %s",
-                notification.event_id, notification.audit_id)
+    logger.info(
+        "Mock NPCI switch received event %s for audit %s",
+        notification.event_id,
+        notification.audit_id,
+    )
     return {
         "ack": True,
         "event_id": notification.event_id,

@@ -52,13 +52,15 @@ def test_duplicate_dispute_gets_rejected_second_time(store: LedgerStore):
         "Fraud transaction of 44999 rupees from my account without my "
         "knowledge. UPI reference 41010020000102. I did not authorize it."
     )
-    first = handle_dispute("ACC100002", complaint, UTR_UNAUTHORIZED_TARGET,
-                           store=store, send_webhook=False)
+    first = handle_dispute(
+        "ACC100002", complaint, UTR_UNAUTHORIZED_TARGET, store=store, send_webhook=False
+    )
     assert first.final_verdict is Decision.FLAG_FOR_MANUAL_INVESTIGATION
     assert store.has_open_dispute(UTR_UNAUTHORIZED_TARGET, "ACC100002")
 
-    second = handle_dispute("ACC100002", complaint, UTR_UNAUTHORIZED_TARGET,
-                            store=store, send_webhook=False)
+    second = handle_dispute(
+        "ACC100002", complaint, UTR_UNAUTHORIZED_TARGET, store=store, send_webhook=False
+    )
     assert second.final_verdict is Decision.REJECT
     assert "duplicate_claim" in second.business_rules_triggered
 
@@ -68,8 +70,9 @@ def test_already_refunded_claim_rejected_end_to_end(store: LedgerStore):
         "My payment of Rs 1499 to StreamFlix India failed and money is stuck. "
         "Ref 41010020000105. Please refund immediately."
     )
-    record = handle_dispute("ACC100004", complaint, UTR_ALREADY_REFUNDED,
-                            store=store, send_webhook=False)
+    record = handle_dispute(
+        "ACC100004", complaint, UTR_ALREADY_REFUNDED, store=store, send_webhook=False
+    )
     assert record.final_verdict is Decision.REJECT
     assert record.fraud_risk_rating.value == "HIGH"
 
@@ -77,15 +80,21 @@ def test_already_refunded_claim_rejected_end_to_end(store: LedgerStore):
 def test_missing_utr_fail_safe(store: LedgerStore):
     """Required scenario 8 + fail-safe: no UTR anywhere -> escalate, never refund."""
     complaint = "Money was debited from my account but nothing credited, please help."
-    record = handle_dispute("ACC100001", complaint, form_utr=None,
-                            store=store, send_webhook=False)
+    record = handle_dispute(
+        "ACC100001", complaint, form_utr=None, store=store, send_webhook=False
+    )
     assert record.final_verdict is Decision.FLAG_FOR_MANUAL_INVESTIGATION
 
 
 def test_form_utr_disagreeing_with_complaint_fails_safe(store: LedgerStore):
     complaint = COMPLAINT_ELIGIBLE  # cites ...101
-    record = handle_dispute("ACC100001", complaint, form_utr="41010020000109",
-                            store=store, send_webhook=False)
+    record = handle_dispute(
+        "ACC100001",
+        complaint,
+        form_utr="41010020000109",
+        store=store,
+        send_webhook=False,
+    )
     assert record.final_verdict is Decision.FLAG_FOR_MANUAL_INVESTIGATION
     assert "input_reference_mismatch" in record.risk_indicators
 
@@ -95,16 +104,26 @@ def test_success_txn_failed_claim_escalates(store: LedgerStore):
         "Payment of Rs 860.75 to FreshKart Grocers failed, money stuck. Ref "
         "41010020000108. Refund please."
     )
-    record = handle_dispute("ACC100008", complaint, UTR_SUCCESS_CLAIMED_FAILED,
-                            store=store, send_webhook=False)
+    record = handle_dispute(
+        "ACC100008",
+        complaint,
+        UTR_SUCCESS_CLAIMED_FAILED,
+        store=store,
+        send_webhook=False,
+    )
     assert record.final_verdict is Decision.FLAG_FOR_MANUAL_INVESTIGATION
     assert "ledger_conflict" in record.risk_indicators
 
 
 def test_audit_record_is_complete(store: LedgerStore):
     """Step 6 contract: every required field populated and persisted."""
-    record = handle_dispute("ACC100001", COMPLAINT_ELIGIBLE, UTR_ELIGIBLE_FAILED,
-                            store=store, send_webhook=False)
+    record = handle_dispute(
+        "ACC100001",
+        COMPLAINT_ELIGIBLE,
+        UTR_ELIGIBLE_FAILED,
+        store=store,
+        send_webhook=False,
+    )
     assert record.account_id == "ACC100001"
     assert record.utr == UTR_ELIGIBLE_FAILED
     assert record.category is not None

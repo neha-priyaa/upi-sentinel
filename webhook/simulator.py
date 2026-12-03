@@ -57,7 +57,9 @@ def build_chargeback_payload(
 
 
 class NpciSimulator:
-    def __init__(self, store: Optional[LedgerStore] = None, base_url: Optional[str] = None):
+    def __init__(
+        self, store: Optional[LedgerStore] = None, base_url: Optional[str] = None
+    ):
         self.store = store
         self.base_url = (base_url or config.NPCI_WEBHOOK_URL).rstrip("/")
         self.timeout = config.NPCI_TIMEOUT_SECONDS
@@ -97,25 +99,38 @@ class NpciSimulator:
                     break
                 # Non-2xx: deterministic rejection — do not retry.
                 status = WebhookStatus.FAILED
-                response_body = {"http_status": resp.status_code, "raw": resp.text[:500]}
+                response_body = {
+                    "http_status": resp.status_code,
+                    "raw": resp.text[:500],
+                }
                 break
             except requests.exceptions.Timeout as exc:
-                logger.warning("NPCI event %s attempt %d timed out: %s",
-                               event_id, attempts, exc)
+                logger.warning(
+                    "NPCI event %s attempt %d timed out: %s", event_id, attempts, exc
+                )
                 status = WebhookStatus.TIMEOUT
             except requests.exceptions.ConnectionError as exc:
-                logger.warning("NPCI event %s attempt %d connection failed: %s",
-                               event_id, attempts, exc)
+                logger.warning(
+                    "NPCI event %s attempt %d connection failed: %s",
+                    event_id,
+                    attempts,
+                    exc,
+                )
                 status = WebhookStatus.UNREACHABLE
                 break  # switch down — retrying immediately won't help
             except requests.exceptions.RequestException as exc:
-                logger.warning("NPCI event %s attempt %d failed: %s",
-                               event_id, attempts, exc)
+                logger.warning(
+                    "NPCI event %s attempt %d failed: %s", event_id, attempts, exc
+                )
                 status = WebhookStatus.FAILED
                 break
 
-        logger.info("NPCI event %s final status=%s attempts=%d",
-                    event_id, status.value, attempts)
+        logger.info(
+            "NPCI event %s final status=%s attempts=%d",
+            event_id,
+            status.value,
+            attempts,
+        )
 
         if self.store is not None:
             try:
@@ -140,5 +155,9 @@ if __name__ == "__main__":
 
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=int(config.NPCI_WEBHOOK_URL.rsplit(":", 1)[1]),
-                log_level="info")
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=int(config.NPCI_WEBHOOK_URL.rsplit(":", 1)[1]),
+        log_level="info",
+    )

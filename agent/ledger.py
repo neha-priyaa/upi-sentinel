@@ -105,7 +105,9 @@ class LedgerStore:
                 )
         checks["reversal_status"] = not record.reversed
         if record.reversed:
-            notes.append("Ledger shows this transaction has already been reversed/refunded.")
+            notes.append(
+                "Ledger shows this transaction has already been reversed/refunded."
+            )
 
         return LedgerVerification(
             ledger_status=LedgerStatus.FOUND,
@@ -217,11 +219,31 @@ class LedgerStore:
         with self._connect() as conn:
             rows = conn.execute(
                 """SELECT audit_id, account_id, utr, category, verdict,
-                          risk_rating, created_at, recommended_action
+                          risk_rating, parser_used, webhook_status,
+                          created_at, recommended_action
                    FROM audit_records ORDER BY created_at DESC LIMIT ?""",
                 (limit,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def npci_status_summary(self) -> dict:
+        """Aggregate webhook health: deliveries per status plus retry stats."""
+        with self._connect() as conn:
+            grouped = conn.execute(
+                """SELECT response_status, COUNT(*) AS n,
+                          COALESCE(SUM(attempts), 0) AS attempts
+                   FROM npci_events GROUP BY response_status"""
+            ).fetchall()
+            retried = conn.execute(
+                "SELECT COUNT(*) FROM npci_events WHERE attempts > 1"
+            ).fetchone()[0]
+        by_status = {r["response_status"]: r["n"] for r in grouped}
+        return {
+            "by_status": by_status,
+            "total": sum(by_status.values()),
+            "retried_events": int(retried),
+            "total_attempts": sum(r["attempts"] for r in grouped),
+        }
 
     def list_npci_events(self, limit: int = 100) -> list[dict]:
         with self._connect() as conn:

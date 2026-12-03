@@ -56,14 +56,19 @@ MERCHANTS = {
     "SilverLine Utilities": "ACTIVE",
     "GadgetHub Electronics": "ACTIVE",
     "RelianceMedPlus": "ACTIVE",
-    "Sunrise Travels": "INACTIVE",   # deliberately INACTIVE merchant
+    "Sunrise Travels": "INACTIVE",  # deliberately INACTIVE merchant
     "VineMart Superstore": "ACTIVE",
 }
 
 P2P_PAYEES = [
-    "suresh.kumar@ybl", "anita.desai@okhdfc", "farhan.ali@paytm",
-    "gaurav.jain@axl", "pooja.sethi@okaxis", "ramesh.raut@ibl",
-    "kavya.krishnan@okicici", "nitin.bansal@ybl",
+    "suresh.kumar@ybl",
+    "anita.desai@okhdfc",
+    "farhan.ali@paytm",
+    "gaurav.jain@axl",
+    "pooja.sethi@okaxis",
+    "ramesh.raut@ibl",
+    "kavya.krishnan@okicici",
+    "nitin.bansal@ybl",
 ]
 
 
@@ -75,10 +80,24 @@ def build_edge_case_rows(now: datetime) -> tuple[list[dict], dict[str, str]]:
     """Deliberately designed test transactions. Returns (rows, legend of UTRs)."""
     rows: list[dict] = []
 
-    def add(utr, account, payee, amount, status, days_ago, hour, minute,
-            merchant=None, merchant_status="ACTIVE", reversed_=False,
-            reversal_days_ago=None, remarks=""):
-        ts = now - timedelta(days=days_ago, hours=now.hour - hour, minutes=now.minute - minute)
+    def add(
+        utr,
+        account,
+        payee,
+        amount,
+        status,
+        days_ago,
+        hour,
+        minute,
+        merchant=None,
+        merchant_status="ACTIVE",
+        reversed_=False,
+        reversal_days_ago=None,
+        remarks="",
+    ):
+        ts = now - timedelta(
+            days=days_ago, hours=now.hour - hour, minutes=now.minute - minute
+        )
         row = {
             "utr": utr,
             "account_id": account,
@@ -91,7 +110,11 @@ def build_edge_case_rows(now: datetime) -> tuple[list[dict], dict[str, str]]:
             "status": status,
             "txn_timestamp": _iso(ts),
             "reversed": 1 if reversed_ else 0,
-            "reversal_timestamp": _iso(now - timedelta(days=reversal_days_ago)) if reversal_days_ago is not None else None,
+            "reversal_timestamp": (
+                _iso(now - timedelta(days=reversal_days_ago))
+                if reversal_days_ago is not None
+                else None
+            ),
             "remarks": remarks,
         }
         rows.append(row)
@@ -100,65 +123,161 @@ def build_edge_case_rows(now: datetime) -> tuple[list[dict], dict[str, str]]:
     legend: dict[str, str] = {}
 
     # 1) Valid failed transaction, eligible for auto-refund (2 days ago, INR 2,499)
-    add("41010020000101", "ACC100001", "ZippyCart Online", 2499.00, "FAILED",
-        days_ago=2, hour=18, minute=42, merchant="ZippyCart Online",
-        remarks="Debit attempted, beneficiary credit failed (NPCI U42)")
+    add(
+        "41010020000101",
+        "ACC100001",
+        "ZippyCart Online",
+        2499.00,
+        "FAILED",
+        days_ago=2,
+        hour=18,
+        minute=42,
+        merchant="ZippyCart Online",
+        remarks="Debit attempted, beneficiary credit failed (NPCI U42)",
+    )
     legend["eligible_failed"] = "41010020000101"
 
     # 2) Successful transaction that will receive an UNAUTHORIZED claim
-    add("41010020000102", "ACC100002", "GadgetHub Electronics", 44999.00, "SUCCESS",
-        days_ago=1, hour=21, minute=5, merchant="GadgetHub Electronics",
-        remarks="OTP-confirmed at payer device")
+    add(
+        "41010020000102",
+        "ACC100002",
+        "GadgetHub Electronics",
+        44999.00,
+        "SUCCESS",
+        days_ago=1,
+        hour=21,
+        minute=5,
+        merchant="GadgetHub Electronics",
+        remarks="OTP-confirmed at payer device",
+    )
     legend["unauthorized_claim_target"] = "41010020000102"
 
     # 3) Duplicate pair: two identical payments 3 minutes apart (both SUCCESS)
-    add("41010020000103", "ACC100003", "UrbanEats Delivery", 684.50, "SUCCESS",
-        days_ago=3, hour=13, minute=15, merchant="UrbanEats Delivery")
-    add("41010020000104", "ACC100003", "UrbanEats Delivery", 684.50, "SUCCESS",
-        days_ago=3, hour=13, minute=18, merchant="UrbanEats Delivery",
-        remarks="Second capture within duplicate window")
+    add(
+        "41010020000103",
+        "ACC100003",
+        "UrbanEats Delivery",
+        684.50,
+        "SUCCESS",
+        days_ago=3,
+        hour=13,
+        minute=15,
+        merchant="UrbanEats Delivery",
+    )
+    add(
+        "41010020000104",
+        "ACC100003",
+        "UrbanEats Delivery",
+        684.50,
+        "SUCCESS",
+        days_ago=3,
+        hour=13,
+        minute=18,
+        merchant="UrbanEats Delivery",
+        remarks="Second capture within duplicate window",
+    )
     legend["duplicate_first"] = "41010020000103"
     legend["duplicate_second"] = "41010020000104"
 
     # 4) Already refunded transaction (reversed=1)
-    add("41010020000105", "ACC100004", "StreamFlix India", 1499.00, "FAILED",
-        days_ago=6, hour=9, minute=30, merchant="StreamFlix India", reversed_=True,
-        reversal_days_ago=5, remarks="Auto-credit reversal completed by payer bank")
+    add(
+        "41010020000105",
+        "ACC100004",
+        "StreamFlix India",
+        1499.00,
+        "FAILED",
+        days_ago=6,
+        hour=9,
+        minute=30,
+        merchant="StreamFlix India",
+        reversed_=True,
+        reversal_days_ago=5,
+        remarks="Auto-credit reversal completed by payer bank",
+    )
     legend["already_refunded"] = "41010020000105"
 
     # 5) Amount-mismatch target: ledger INR 1,500 (claims will assert 15,000)
-    add("41010020000106", "ACC100005", "Sunrise Travels", 1500.00, "FAILED",
-        days_ago=4, hour=11, minute=20, merchant="Sunrise Travels",
-        merchant_status="INACTIVE", remarks="Beneficiary bank declined (INACTIVE merchant VPA)")
+    add(
+        "41010020000106",
+        "ACC100005",
+        "Sunrise Travels",
+        1500.00,
+        "FAILED",
+        days_ago=4,
+        hour=11,
+        minute=20,
+        merchant="Sunrise Travels",
+        merchant_status="INACTIVE",
+        remarks="Beneficiary bank declined (INACTIVE merchant VPA)",
+    )
     legend["amount_mismatch_target"] = "41010020000106"
     legend["inactive_merchant_failed"] = "41010020000106"
 
     # 6) Multi-dispute magnet: a UTR that already has a resolved refund dispute
-    add("41010020000107", "ACC100006", "VineMart Superstore", 3200.00, "FAILED",
-        days_ago=10, hour=16, minute=10, merchant="VineMart Superstore", reversed_=True,
-        reversal_days_ago=8, remarks="Refunded via dispute DSP1000001")
+    add(
+        "41010020000107",
+        "ACC100006",
+        "VineMart Superstore",
+        3200.00,
+        "FAILED",
+        days_ago=10,
+        hour=16,
+        minute=10,
+        merchant="VineMart Superstore",
+        reversed_=True,
+        reversal_days_ago=8,
+        remarks="Refunded via dispute DSP1000001",
+    )
     legend["already_disputed_refunded"] = "41010020000107"
 
     # 7) Velocity cluster: ACC100007 fires 8 txns in one hour (window = anomaly)
     for i in range(8):
-        add(f"4101002000020{i}", "ACC100007", P2P_PAYEES[i % len(P2P_PAYEES)],
-            round(500 + 137.25 * i, 2), "SUCCESS", days_ago=1, hour=2, minute=i * 7)
+        add(
+            f"4101002000020{i}",
+            "ACC100007",
+            P2P_PAYEES[i % len(P2P_PAYEES)],
+            round(500 + 137.25 * i, 2),
+            "SUCCESS",
+            days_ago=1,
+            hour=2,
+            minute=i * 7,
+        )
     legend["velocity_account"] = "ACC100007"
 
     # 8) Successful txn that a customer will wrongly claim as "failed"
-    add("41010020000108", "ACC100008", "FreshKart Grocers", 860.75, "SUCCESS",
-        days_ago=1, hour=8, minute=55, merchant="FreshKart Grocers")
+    add(
+        "41010020000108",
+        "ACC100008",
+        "FreshKart Grocers",
+        860.75,
+        "SUCCESS",
+        days_ago=1,
+        hour=8,
+        minute=55,
+        merchant="FreshKart Grocers",
+    )
     legend["success_claimed_failed"] = "41010020000108"
 
     # 9) UPI-id mismatch target: ledger shows payer VPA different from claim
-    add("41010020000109", "ACC100009", "RelianceMedPlus", 540.00, "FAILED",
-        days_ago=2, hour=20, minute=12, merchant="RelianceMedPlus")
+    add(
+        "41010020000109",
+        "ACC100009",
+        "RelianceMedPlus",
+        540.00,
+        "FAILED",
+        days_ago=2,
+        hour=20,
+        minute=12,
+        merchant="RelianceMedPlus",
+    )
     legend["mismatch_utr"] = "41010020000109"
 
     return rows, legend
 
 
-def build_baseline_rows(rng: random.Random, now: datetime, start_index: int, count: int) -> list[dict]:
+def build_baseline_rows(
+    rng: random.Random, now: datetime, start_index: int, count: int
+) -> list[dict]:
     """Generate realistic mixed traffic: mostly SUCCESS, some FAILED/PENDING."""
     rows: list[dict] = []
     accounts = list(ACCOUNTS)
@@ -184,21 +303,23 @@ def build_baseline_rows(rng: random.Random, now: datetime, start_index: int, cou
             minutes=rng.randint(0, 59),
             seconds=rng.randint(0, 59),
         )
-        rows.append({
-            "utr": f"4101002{start_index + i:07d}",
-            "account_id": account,
-            "upi_id": ACCOUNTS[account],
-            "counterparty_upi": payee,
-            "merchant_name": name,
-            "merchant_status": merchant_status,
-            "amount": amount,
-            "currency": "INR",
-            "status": status,
-            "txn_timestamp": _iso(ts),
-            "reversed": 0,
-            "reversal_timestamp": None,
-            "remarks": "Synthetic baseline traffic",
-        })
+        rows.append(
+            {
+                "utr": f"4101002{start_index + i:07d}",
+                "account_id": account,
+                "upi_id": ACCOUNTS[account],
+                "counterparty_upi": payee,
+                "merchant_name": name,
+                "merchant_status": merchant_status,
+                "amount": amount,
+                "currency": "INR",
+                "status": status,
+                "txn_timestamp": _iso(ts),
+                "reversed": 0,
+                "reversal_timestamp": None,
+                "remarks": "Synthetic baseline traffic",
+            }
+        )
     return rows
 
 
@@ -268,8 +389,16 @@ def seed(db_path: Path | None = None) -> dict[str, str]:
                    (dispute_id, utr, account_id, category, claimed_amount,
                     verdict, status, created_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (d["dispute_id"], d["utr"], d["account_id"], d["category"],
-                 d["claimed_amount"], d["verdict"], d["status"], created),
+                (
+                    d["dispute_id"],
+                    d["utr"],
+                    d["account_id"],
+                    d["category"],
+                    d["claimed_amount"],
+                    d["verdict"],
+                    d["status"],
+                    created,
+                ),
             )
 
         conn.commit()

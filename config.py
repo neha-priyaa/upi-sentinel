@@ -18,7 +18,9 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent
 
 # DB lives outside version control (seed.py regenerates it deterministically).
-DB_PATH = Path(os.environ.get("UPI_SENTINEL_DB", PROJECT_ROOT / "data" / "mock_ledger.db"))
+DB_PATH = Path(
+    os.environ.get("UPI_SENTINEL_DB", PROJECT_ROOT / "data" / "mock_ledger.db")
+)
 
 # ---------------------------------------------------------------------------
 # LLM extraction (optional upgrade — never used for decisions)
@@ -40,6 +42,14 @@ VELOCITY_WINDOW_HOURS = 1.0
 # Two txns of identical amount to the identical counterparty within this many
 # minutes are treated as a probable accidental duplicate.
 REPEATED_TXN_WINDOW_MINUTES = 10
+
+# Customer-claimed transaction DATE vs ledger date tolerance (in days). UPI
+# complaints are frequently imprecise ("yesterday night"), and a one-day skew
+# is almost always timezone / cross-midnight / fuzzy-parsing noise, so within
+# one day the claim is accepted as verified. A LARGER divergence means the
+# customer's stated timing cannot be reconciled with the ledger record and the
+# dispute must be reviewed by a human (datetime_conflict -> FLAG).
+CLAIMED_DATE_TOLERANCE_DAYS = 1
 
 # How far back a dispute may reference a transaction (Turn Around Time).
 # RBI's customer complaint TAT reference window for UPI is 3 business days,
@@ -81,6 +91,7 @@ BLOCKING_INDICATORS = {
     "insufficient_evidence",
     "outside_tat_window",
     "input_reference_mismatch",
+    "datetime_conflict",
 }
 
 # ---------------------------------------------------------------------------

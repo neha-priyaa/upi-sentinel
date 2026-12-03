@@ -26,7 +26,9 @@ I was charged twice! My account was debited 684.50 two times within 3 minutes
 for UrbanEats Delivery order. Ref no 41010020000104. Duplicate payment, refund one.
 """
 
-COMPLAINT_GARBAGE = "hello hello what is this app I want to know my balance statement please"
+COMPLAINT_GARBAGE = (
+    "hello hello what is this app I want to know my balance statement please"
+)
 
 
 def test_fallback_parses_failed_transaction_complaint():
@@ -49,6 +51,24 @@ def test_fallback_parses_unauthorized_category():
     assert ext.claimed_amount == 44999.0
 
 
+def test_explicit_time_merges_instead_of_submission_time():
+    """When the complaint states a wall-clock time, the claimed datetime must
+    carry THAT time — never the submission time spliced in by the default."""
+    ext = parse_dispute(COMPLAINT_FAILED)
+    assert ext.txn_datetime is not None
+    assert (ext.txn_datetime.hour, ext.txn_datetime.minute) == (18, 45)
+
+
+def test_date_only_claim_normalizes_to_midnight():
+    """A date without a stated time normalizes to midnight so the time is
+    visibly 'not stated', not silently borrowed from the clock."""
+    text = "Payment failed on 2nd December, ref 41010020000101, refund please."
+    ext = parse_dispute(text)
+    assert ext.txn_datetime is not None
+    assert ext.txn_datetime.hour == 0
+    assert ext.txn_datetime.minute == 0
+
+
 def test_fallback_parses_duplicate_category():
     ext = parse_dispute(COMPLAINT_DUPLICATE)
     assert ext.category == DisputeCategory.DUPLICATE_PAYMENT
@@ -63,7 +83,9 @@ def test_garbage_input_yields_unknown_category_low_confidence():
 
 
 def test_amount_words_and_symbols_variants():
-    ext = parse_dispute("Rs. 500 debited but beneficiary not credited, ref 41010020000499")
+    ext = parse_dispute(
+        "Rs. 500 debited but beneficiary not credited, ref 41010020000499"
+    )
     assert ext.claimed_amount == 500.0
     assert ext.category == DisputeCategory.DEBITED_NOT_CREDITED
     ext2 = parse_dispute("INR 1,250.75 was deducted twice ref 41010020000498")
@@ -73,7 +95,10 @@ def test_amount_words_and_symbols_variants():
 def test_openai_unavailable_falls_back_gracefully(monkeypatch):
     """Required scenario 9: LLM/API unavailable — must still return a valid
     extraction via the deterministic fallback, identical schema."""
-    monkeypatch.setattr("agent.parser._call_openai", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("API down")))
+    monkeypatch.setattr(
+        "agent.parser._call_openai",
+        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("API down")),
+    )
     ext = parse_dispute(COMPLAINT_FAILED, force_openai=True)
     assert ext.parser_used == ParserMode.FALLBACK
     assert ext.utr == "41010020000101"
@@ -100,6 +125,12 @@ def test_openai_path_used_when_key_present(monkeypatch):
 
 def test_never_raises_on_weird_input():
     # Fuzz-ish: parser must be total (never throw) on untrusted text.
-    for text in ("", "   ", "₹₹₹ @@@ 123", "UTR: " + "9" * 30, None if False else "x" * 5000):
+    for text in (
+        "",
+        "   ",
+        "₹₹₹ @@@ 123",
+        "UTR: " + "9" * 30,
+        None if False else "x" * 5000,
+    ):
         ext = parse_dispute(text)
         assert isinstance(ext.category, DisputeCategory)

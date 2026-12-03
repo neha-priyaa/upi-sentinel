@@ -44,7 +44,11 @@ def run_fraud_checks(
         )
 
     # 2) Evidence completeness -------------------------------------------
-    if extraction.category is DisputeCategory.UNKNOWN or not account_id or not extraction.utr:
+    if (
+        extraction.category is DisputeCategory.UNKNOWN
+        or not account_id
+        or not extraction.utr
+    ):
         ind.insufficient_evidence = True
         ind.reasons.append(
             "Required dispute information is missing or unclassifiable "
@@ -107,7 +111,9 @@ def run_fraud_checks(
     # 7) Velocity + duplicate-pattern checks ---------------------------------
     if record is not None:
         now = now or record.txn_timestamp
-        window_start = record.txn_timestamp - timedelta(hours=config.VELOCITY_WINDOW_HOURS)
+        window_start = record.txn_timestamp - timedelta(
+            hours=config.VELOCITY_WINDOW_HOURS
+        )
         txn_count = store.count_txns_in_window(
             record.account_id, window_start, record.txn_timestamp
         )
@@ -173,6 +179,21 @@ def run_fraud_checks(
             ind.reasons.append(
                 f"Transaction is {age_days} days old, beyond the "
                 f"{config.TAT_DAYS}-day dispute TAT window."
+            )
+
+    # 11) Claimed date vs ledger date ------------------------------------------
+    if record is not None and extraction.txn_datetime is not None:
+        claimed_date = extraction.txn_datetime.date()
+        ledger_date = record.txn_timestamp.date()
+        drift_days = abs((ledger_date - claimed_date).days)
+        if drift_days > config.CLAIMED_DATE_TOLERANCE_DAYS:
+            ind.datetime_conflict = True
+            ind.reasons.append(
+                f"Claimed transaction date {claimed_date.isoformat()} differs "
+                f"from the ledger date {ledger_date.isoformat()} by "
+                f"{drift_days} days (tolerance "
+                f"{config.CLAIMED_DATE_TOLERANCE_DAYS} day(s)) — the "
+                "customer-stated timing could not be verified."
             )
 
     logger.info(

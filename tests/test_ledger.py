@@ -34,11 +34,17 @@ def test_count_txns_in_window_finds_velocity_cluster(store: LedgerStore, ledger_
     conn = sqlite3.connect(ledger_db)
     ts = conn.execute(
         "SELECT txn_timestamp FROM transactions WHERE utr='41010020000207'"
-    ).fetchone()[0]  # last txn of the designed velocity cluster
+    ).fetchone()[
+        0
+    ]  # last txn of the designed velocity cluster
     conn.close()
 
-    window_start = datetime.fromisoformat(ts) - __import__("datetime").timedelta(hours=1)
-    count = store.count_txns_in_window("ACC100007", window_start, datetime.fromisoformat(ts))
+    window_start = datetime.fromisoformat(ts) - __import__("datetime").timedelta(
+        hours=1
+    )
+    count = store.count_txns_in_window(
+        "ACC100007", window_start, datetime.fromisoformat(ts)
+    )
     assert count >= 8  # designed velocity cluster
 
 
@@ -103,6 +109,65 @@ def test_npci_event_roundtrip(store: LedgerStore):
     )
     events = store.list_npci_events()
     assert any(e["event_id"] == "NPCI-TEST-1" for e in events)
+
+
+def test_list_audit_records_exposes_parser_and_webhook_columns(store: LedgerStore):
+    """The History page renders r.parser_used / r.webhook_status — the listing
+    query must actually return them."""
+    store.record_audit(
+        audit_id="AUD-TEST-COLS",
+        account_id="ACC100001",
+        upi_id="aarav.sharma@okhdfc",
+        utr=UTR_ELIGIBLE_FAILED,
+        category="failed_transaction",
+        claimed_amount=2499.0,
+        verified_amount=2499.0,
+        ledger_status="FOUND",
+        risk_rating="LOW",
+        indicators=[],
+        rules=["auto_refund_gate"],
+        verdict="AUTO_REFUND",
+        reasoning=["ledger FAILED"],
+        recommended_action="Credit refund",
+        parser_used="deterministic_fallback",
+        extraction={},
+        webhook_status="SENT",
+        webhook_event_id="NPCI-TEST-COLS",
+    )
+    row = next(
+        r
+        for r in store.list_audit_records(limit=10)
+        if r["audit_id"] == "AUD-TEST-COLS"
+    )
+    assert row["parser_used"] == "deterministic_fallback"
+    assert row["webhook_status"] == "SENT"
+
+
+def test_npci_status_summary_counts_by_status_and_retries(store: LedgerStore):
+    store.record_npci_event(
+        event_id="NPCI-SUM-1",
+        audit_id="AUD-1",
+        utr=UTR_ELIGIBLE_FAILED,
+        payload={},
+        response_status="SENT",
+        response_body={"ack": True},
+        attempts=1,
+    )
+    store.record_npci_event(
+        event_id="NPCI-SUM-2",
+        audit_id="AUD-2",
+        utr=UTR_ELIGIBLE_FAILED,
+        payload={},
+        response_status="TIMEOUT",
+        response_body=None,
+        attempts=2,
+    )
+    summary = store.npci_status_summary()
+    assert summary["by_status"].get("SENT") == 1
+    assert summary["by_status"].get("TIMEOUT") == 1
+    assert summary["total"] == 2
+    assert summary["retried_events"] == 1
+    assert summary["total_attempts"] == 3
 
 
 def test_transaction_search(store: LedgerStore):

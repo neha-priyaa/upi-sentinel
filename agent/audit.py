@@ -59,8 +59,11 @@ def handle_dispute(
     extraction: DisputeExtraction = parse_dispute(complaint_text)
     logger.info(
         "Audit %s: parsed via %s (category=%s, utr=%s, confidence=%.2f)",
-        audit_id, extraction.parser_used.value, extraction.category.value,
-        extraction.utr, extraction.confidence,
+        audit_id,
+        extraction.parser_used.value,
+        extraction.category.value,
+        extraction.utr,
+        extraction.confidence,
     )
 
     # The explicit intake field is authoritative when present; disagreement
@@ -118,7 +121,8 @@ def handle_dispute(
     store.record_audit(
         audit_id=audit_id,
         account_id=account_id or "UNKNOWN",
-        upi_id=extraction.upi_id or (verification.record.upi_id if verification.record else None),
+        upi_id=extraction.upi_id
+        or (verification.record.upi_id if verification.record else None),
         utr=effective_utr,
         category=extraction.category.value,
         claimed_amount=extraction.claimed_amount,
@@ -139,7 +143,8 @@ def handle_dispute(
     audit = AuditRecord(
         audit_id=audit_id,
         account_id=account_id,
-        upi_id=extraction.upi_id or (verification.record.upi_id if verification.record else None),
+        upi_id=extraction.upi_id
+        or (verification.record.upi_id if verification.record else None),
         utr=effective_utr,
         category=extraction.category,
         claimed_amount=extraction.claimed_amount,
@@ -157,6 +162,10 @@ def handle_dispute(
         webhook_status=webhook_status,
         webhook_event_id=webhook_event_id,
     )
-    logger.info("Audit %s: verdict=%s risk=%s", audit_id, verdict.decision.value,
-                verdict.risk_rating.value)
+    logger.info(
+        "Audit %s: verdict=%s risk=%s",
+        audit_id,
+        verdict.decision.value,
+        verdict.risk_rating.value,
+    )
     return audit
