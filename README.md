@@ -1,6 +1,7 @@
 # 🛡️ UPI Sentinel — AI-Powered UPI Dispute Audit & Resolution Agent
 
 > **Prototype for the Ziro FDE AI Agent Development Round.**
+> **Live on Vercel: https://upi-sentinel-three.vercel.app**
 > All data, accounts, merchants and the NPCI integration are **synthetic simulations**. No real customer, bank, or NPCI systems are involved.
 
 UPI Sentinel automates **first-level UPI dispute auditing** for banking fraud operations: it reads a customer complaint, extracts structured facts (LLM with deterministic fallback), verifies them against a mock banking ledger, runs deterministic fraud checks, and issues an **explainable verdict** — with every decision made by **deterministic business rules, never by the LLM**.
@@ -114,7 +115,19 @@ The dashboard's **New Dispute** page has a *Load example scenario* dropdown prel
 - Webhook transport is faked via monkeypatching; the mock switch API is tested in-process via FastAPI `TestClient`.
 - Determinism test: identical inputs always produce the identical verdict.
 
-## Deployment (Streamlit Community Cloud)
+## Deployment (Vercel — live)
+
+The production deployment is the **FastAPI + Jinja twin** of the Streamlit dashboard (`webapp/app.py`, `templates/`, entrypoint `api/index.py`), deployed as a Vercel Python serverless function:
+
+```bash
+vercel deploy --prod --yes
+```
+
+Serverless behaviour, by design:
+- The bundled seeded ledger (`data/mock_ledger.db`) is copied to `/tmp` at cold start — **every fresh instance starts from pristine demo state**; audit history persists while the instance stays warm and resets on cold starts/redeploys.
+- The mock NPCI dispute switch runs **inside the same app** (`POST /npci/chargeback`); the simulator posts to the public production URL via the `NPCI_WEBHOOK_URL` env var (set it to your `*.vercel.app` alias — deployment-internal URLs are blocked by Vercel Authentication).
+
+## Deployment (Streamlit Community Cloud — local variant)
 
 1. Push this repo to GitHub.
 2. In Streamlit Community Cloud: **New app →** pick the repo, branch `main`, main file `app.py`.
