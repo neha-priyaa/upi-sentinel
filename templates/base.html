@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}UPI Sentinel{% endblock %} — Dispute Audit Agent</title>
+  <style>
+    :root {
+      --bg: #0B1220; --bg2: #080F1C; --card: #121C31; --border: #1E2B47;
+      --ink: #E5EAF2; --ink2: #9DB0CC; --muted: #8CA0BE;
+      --teal: #2DD4BF; --teal-soft: rgba(20,184,166,.14);
+      --good: #34D399; --warn: #FBBF24; --bad: #F87171;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink);
+           font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    a { color: var(--teal); text-decoration: none; }
+    header { background: var(--bg2); border-bottom: 1px solid var(--border);
+             padding: 14px 24px; display: flex; align-items: center; gap: 22px;
+             position: sticky; top: 0; }
+    .logo { font-weight: 700; font-size: 17px; letter-spacing: -0.2px; white-space: nowrap; }
+    nav { display: flex; gap: 4px; flex-wrap: wrap; }
+    nav a { color: var(--ink2); padding: 7px 12px; border-radius: 8px; font-size: 13.5px; }
+    nav a:hover { background: #101A2E; color: var(--ink); }
+    nav a.active { background: var(--teal-soft); color: var(--teal); }
+    .sim-note { background: var(--teal-soft); border: 1px dashed rgba(20,184,166,.45);
+                border-radius: 10px; padding: 9px 14px; color: #8FD8CF; font-size: 12.5px; }
+    header .sim-note { margin-left: auto; max-width: 300px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 24px 60px; }
+    h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.4px; margin: 4px 0 18px; }
+    h2 { font-size: 16px; margin: 22px 0 10px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+    @media (max-width: 860px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+           padding: 18px 18px 14px; }
+    .kpi .num { font-size: 32px; font-weight: 700; line-height: 1.1; }
+    .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 6px;
+                text-transform: uppercase; letter-spacing: .4px; }
+    .kpi.teal .num { color: var(--teal); } .kpi.red .num { color: var(--bad); }
+    .kpi.amber .num { color: var(--warn); } .kpi.grey .num { color: #B7C3D6; }
+    .banner { border-radius: 12px; padding: 20px 22px; margin: 6px 0 18px;
+              border: 1px solid var(--border); border-left-width: 6px; background: var(--card); }
+    .banner .t { font-size: 20px; font-weight: 700; }
+    .banner .s { color: var(--ink2); font-size: 13.5px; margin-top: 4px; }
+    .banner.good { border-left-color: #10B981; } .banner.good .t { color: var(--good); }
+    .banner.warn { border-left-color: #F59E0B; } .banner.warn .t { color: var(--warn); }
+    .banner.bad  { border-left-color: #EF4444; } .banner.bad .t { color: var(--bad); }
+    .chip { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 12px;
+            font-weight: 600; margin: 0 8px 8px 0; }
+    .chip.good { background: rgba(16,185,129,.14); color: var(--good); border: 1px solid rgba(16,185,129,.4); }
+    .chip.warn { background: rgba(245,158,11,.14); color: var(--warn); border: 1px solid rgba(245,158,11,.4); }
+    .chip.bad  { background: rgba(239,68,68,.14); color: var(--bad); border: 1px solid rgba(239,68,68,.4); }
+    .chip.info { background: var(--teal-soft); color: var(--teal); border: 1px solid rgba(20,184,166,.4); }
+    .chip.grey { background: rgba(183,195,214,.12); color: #B7C3D6; border: 1px solid rgba(183,195,214,.35); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            padding: 16px 20px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .reason { padding: 7px 0 7px 14px; border-left: 2px solid #24365C; margin: 6px 0;
+              color: #C6D3E6; font-size: 13.5px; }
+    table { width: 100%; border-collapse: collapse; background: var(--card);
+            border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+            font-size: 13.5px; }
+    th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11.5px;
+         text-transform: uppercase; letter-spacing: .4px; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid #17233C; }
+    tr:last-child td { border-bottom: none; }
+    td.num { font-variant-numeric: tabular-nums; }
+    input[type=text], textarea, select {
+      width: 100%; background: #0E1729; color: var(--ink); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px; font: inherit; }
+    textarea { min-height: 150px; resize: vertical; }
+    label { display: block; font-size: 13px; color: var(--ink2); margin: 14px 0 6px; }
+    .btn { background: var(--teal); color: #052B26; font-weight: 700; border: none;
+           border-radius: 10px; padding: 12px 22px; font-size: 14.5px; cursor: pointer; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.full { width: 100%; margin-top: 18px; }
+    .examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+    .examples a { font-size: 12px; padding: 5px 10px; border-radius: 999px;
+                  border: 1px solid var(--border); color: var(--ink2); background: #0E1729; }
+    .examples a:hover { border-color: var(--teal); color: var(--teal); }
+    pre { background: #0A1322; border: 1px solid var(--border); border-radius: 10px;
+          padding: 14px; overflow: auto; font-size: 12.5px; color: #C6D3E6; }
+    code.inline { background: #0A1322; border: 1px solid var(--border); border-radius: 6px;
+                  padding: 2px 8px; font-size: 12.5px; }
+    .ok { color: var(--good); } .no { color: var(--bad); } .muted { color: var(--ink2); }
+    footer { max-width: 1100px; margin: 0 auto; padding: 0 24px 40px; color: #64748B; font-size: 12.5px; }
+    .alert { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.4);
+             color: var(--bad); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">🛡️ UPI Sentinel</div>
+  <nav>
+    <a href="/" class="{{ 'active' if active == 'overview' else '' }}">📊 Overview</a>
+    <a href="/dispute" class="{{ 'active' if active == 'dispute' else '' }}">🆕 New Dispute</a>
+    <a href="/ledger" class="{{ 'active' if active == 'ledger' else '' }}">🏦 Ledger</a>
+    <a href="/history" class="{{ 'active' if active == 'history' else '' }}">🗂 History</a>
+    <a href="/webhooks" class="{{ 'active' if active == 'webhooks' else '' }}">📡 Webhooks</a>
+  </nav>
+  <div class="sim-note">⚠️ SIMULATION — synthetic data only. NPCI endpoint is a local mock; no real bank systems.</div>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer>
+  UPI Sentinel prototype · deterministic decision engine — the LLM never authorizes refunds · thresholds: velocity &gt; {{ cfg.VELOCITY_MAX_TXNS_PER_HOUR }}/h · dup window {{ cfg.REPEATED_TXN_WINDOW_MINUTES }} min · TAT {{ cfg.TAT_DAYS }} days
+</footer>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<h1>Audit History</h1>
+{% if rows %}
+<table>
+  <tr><th>Audit ID</th><th>Account</th><th>UTR</th><th>Category</th><th>Verdict</th><th>Risk</th><th>Parser</th><th>NPCI</th><th>Time</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><a href="/history?id={{ r.audit_id }}">{{ r.audit_id }}</a></td>
+    <td>{{ r.account_id }}</td><td class="num">{{ r.utr or "—" }}</td>
+    <td>{{ r.category }}</td>
+    <td>{% if r.verdict == "AUTO_REFUND" %}<span class="chip good">AUTO_REFUND</span>{% elif r.verdict == "REJECT" %}<span class="chip bad">REJECT</span>{% else %}<span class="chip warn">FLAG</span>{% endif %}</td>
+    <td>{{ r.risk_rating }}</td><td>{{ r.parser_used }}</td><td>{{ r.webhook_status }}</td>
+    <td class="muted">{{ r.created_at[:19] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="card">No audits yet. Submit a dispute first.</div>
+{% endif %}
+{% if selected %}
+<h2>Full record — {{ selected.audit_id }}</h2>
+<div class="card">
+  {% for k in ["account_id","utr","category","claimed_amount","verified_amount","ledger_status","risk_rating","verdict","recommended_action","parser_used","webhook_status","webhook_event_id","created_at"] %}
+  <div><b>{{ k }}:</b> {{ selected[k] if selected[k] is not none else "—" }}</div>
+  {% endfor %}
+</div>
+<h2>Reasoning</h2>
+<div class="card">{% for r in selected.reasoning %}<div class="reason">{{ r }}</div>{% endfor %}</div>
+<details><summary class="muted">Raw JSON</summary><pre>{{ selected | tojson(indent=2) }}</pre></details>
+{% endif %}
+{% endblock %}

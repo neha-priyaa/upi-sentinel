@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Audit Result{% endblock %}
+{% block content %}
+<h1>Audit Results</h1>
+<div class="examples">
+  {% for e in examples %}<a href="/dispute?example={{ e.id }}">{{ e.label }}</a>{% endfor %}
+</div>
+{% if error %}
+<div class="alert">{{ error }}</div>
+{% endif %}
+{% if audit %}
+{% set style, title, subtitle = VERDICT[audit.final_verdict] %}
+<div class="banner {{ style }}"><div class="t">{{ title }}</div><div class="s">{{ subtitle }}</div></div>
+{% set risk_chip = {'LOW':'good','MEDIUM':'warn','HIGH':'bad'}[audit.fraud_risk_rating.value] %}
+{% set parser_chip = 'info' if audit.parser_used.value == 'openai' else 'grey' %}
+<span class="chip {{ risk_chip }}">RISK: {{ audit.fraud_risk_rating.value }}</span>
+<span class="chip info">{{ audit.audit_id }}</span>
+<span class="chip {{ parser_chip }}">{{ 'LLM extraction (OpenAI)' if audit.parser_used.value == 'openai' else 'Deterministic fallback parser' }} · confidence {{ '%.2f'|format(audit.extraction.confidence) }}</span>
+<span class="chip {{ 'good' if audit.webhook_status == WebhookStatus.SENT else 'warn' }}">NPCI: {{ audit.webhook_status.value }}</span>
+
+<div class="grid2" style="margin-top:16px">
+  <div>
+    <h2>🧾 Ledger verification</h2>
+    <div class="card">
+      <div><b>UTR:</b> {{ audit.utr or "—" }}</div>
+      <div><b>Verified amount:</b> {% if audit.verified_amount is not none %}₹{{ '%.2f'|format(audit.verified_amount) }}{% else %}—{% endif %}</div>
+      <div><b>Claimed amount:</b> {% if audit.claimed_amount is not none %}₹{{ '%.2f'|format(audit.claimed_amount) }}{% else %}not stated{% endif %}</div>
+      <div><b>Ledger status:</b> {{ audit.ledger_verification.ledger_status.value }}</div>
+      {% for check, ok in (audit.ledger_verification.checks or {}).items() %}
+      <div>{{ "✅" if ok else "❌" }} {{ check.replace('_', ' ') }}</div>
+      {% endfor %}
+      {% for note in audit.ledger_verification.notes %}
+      <div class="reason">⚠️ {{ note }}</div>
+      {% endfor %}
+    </div>
+    <h2>📌 Recommended next action</h2>
+    <div class="card">{{ audit.recommended_next_action }}</div>
+  </div>
+  <div>
+    <h2>🚨 Fraud indicators &amp; reasoning</h2>
+    {% if audit.risk_indicators %}
+    <div class="card">
+      {% for r in audit.decision_reasoning %}<div class="reason">{{ r }}</div>{% endfor %}
+    </div>
+    {% else %}
+    <div class="card">No fraud indicators fired — all checks clean.</div>
+    {% endif %}
+    <h2>⚙️ Rules triggered</h2>
+    <code class="inline">{{ audit.business_rules_triggered | join(", ") }}</code>
+    <h2>📋 Extracted dispute</h2>
+    <div class="card">
+      {% for k, v in {
+        "UTR": audit.extraction.utr, "UPI ID": audit.extraction.upi_id,
+        "Amount": audit.extraction.claimed_amount,
+        "Datetime": audit.extraction.txn_datetime,
+        "Merchant": audit.extraction.merchant_name,
+        "Category": audit.extraction.category.value
+      }.items() %}
+      <div><b>{{ k }}:</b> {{ v if v is not none else "—" }}</div>
+      {% endfor %}
+    </div>
+    <details style="margin-top:14px">
+      <summary class="muted">Structured audit record (JSON)</summary>
+      <pre>{{ audit.model_dump_json(indent=2) }}</pre>
+    </details>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

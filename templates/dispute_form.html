@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}New Dispute{% endblock %}
+{% block content %}
+<h1>New Dispute Intake</h1>
+<div class="examples">
+  {% for e in examples %}
+  <a href="/dispute?example={{ e.id }}">{{ e.label }}</a>
+  {% endfor %}
+</div>
+<form method="post" action="/dispute">
+  <label for="complaint">Customer complaint (free text)</label>
+  <textarea id="complaint" name="complaint" placeholder="Describe what happened…">{{ complaint }}</textarea>
+  <div class="grid2">
+    <div>
+      <label for="account_id">Customer account ID</label>
+      <input type="text" id="account_id" name="account_id" value="{{ account }}" placeholder="ACC100001">
+    </div>
+    <div>
+      <label for="utr">UPI reference number (UTR)</label>
+      <input type="text" id="utr" name="utr" value="{{ utr }}" placeholder="e.g. 41010020000101">
+    </div>
+  </div>
+  <button class="btn full" type="submit">⚡ Analyze Dispute</button>
+</form>
+{% endblock %}

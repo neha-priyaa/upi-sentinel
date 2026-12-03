@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Webhooks{% endblock %}
+{% block content %}
+<h1>NPCI Webhook Monitor</h1>
+<div class="sim-note" style="max-width:640px;margin-bottom:14px">📡 <b>SIMULATION</b> — these events go to the mock dispute switch bundled in this app (<code class="inline">POST {{ switch_url }}/npci/chargeback</code>). Nothing outside this deployment is contacted.</div>
+<p class="muted">{{ events | length }} simulated event(s)</p>
+{% if events %}
+<table>
+  <tr><th>Event ID</th><th>Audit</th><th>UTR</th><th>Status</th><th>Attempts</th><th>Time</th></tr>
+  {% for e in events %}
+  <tr>
+    <td><a href="/webhooks?event={{ e.event_id }}">{{ e.event_id }}</a></td>
+    <td><a href="/history?id={{ e.audit_id }}">{{ e.audit_id }}</a></td>
+    <td class="num">{{ e.utr or "—" }}</td>
+    <td>{% if e.response_status == "SENT" %}<span class="chip good">SENT</span>{% else %}<span class="chip warn">{{ e.response_status }}</span>{% endif %}</td>
+    <td>{{ e.attempts }}</td><td class="muted">{{ e.created_at[:19] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="card">No webhook events yet — they fire automatically for AUTO-REFUND verdicts.</div>
+{% endif %}
+{% if selected %}
+<h2>Payload &amp; response — {{ selected.event_id }}</h2>
+<div class="card"><b>Response status:</b> {{ selected.response_status }} · <b>attempts:</b> {{ selected.attempts }}</div>
+<h2>Request payload</h2>
+<pre>{{ selected.payload | tojson(indent=2) }}</pre>
+<h2>Response</h2>
+<pre>{{ selected.response_body | tojson(indent=2) if selected.response_body else "—" }}</pre>
+{% endif %}
+{% endblock %}

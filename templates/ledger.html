@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ledger{% endblock %}
+{% block content %}
+<h1>Transaction Ledger (mock)</h1>
+<form method="get" action="/ledger" class="grid2" style="grid-template-columns: 2.4fr 1fr; margin-bottom:14px">
+  <input type="text" name="q" value="{{ q }}" placeholder="Search UTR / account / UPI / merchant">
+  <select name="status">
+    <option value="" {{ "selected" if not status else "" }}>All statuses</option>
+    {% for s in ["SUCCESS", "FAILED", "PENDING"] %}
+    <option value="{{ s }}" {{ "selected" if status == s else "" }}>{{ s }}</option>
+    {% endfor %}
+  </select>
+</form>
+<button class="btn" type="submit" formaction="/ledger" onclick="document.forms[0].submit(); return false;">Search</button>
+<p class="muted">{{ n }} transaction(s)</p>
+{% if rows %}
+<table>
+  <tr><th>UTR</th><th>Account</th><th>UPI ID</th><th>Counterparty</th><th>Merchant</th><th>Amount</th><th>Status</th><th>Reversed</th><th>Time</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td class="num">{{ r.utr }}</td><td>{{ r.account_id }}</td><td>{{ r.upi_id }}</td>
+    <td>{{ r.counterparty_upi or "—" }}</td>
+    <td>{{ r.merchant_name or "—" }}{% if r.merchant_status == "INACTIVE" %} <span class="chip warn">INACTIVE</span>{% endif %}</td>
+    <td class="num">₹{{ '%.2f'|format(r.amount) }}</td>
+    <td>{% if r.status == "SUCCESS" %}<span class="chip good">SUCCESS</span>{% elif r.status == "FAILED" %}<span class="chip bad">FAILED</span>{% else %}<span class="chip grey">PENDING</span>{% endif %}</td>
+    <td>{{ "🔄 yes" if r.reversed else "—" }}</td>
+    <td class="muted">{{ r.txn_timestamp[:19] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endblock %}

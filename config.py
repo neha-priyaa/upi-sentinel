@@ -87,7 +87,14 @@ BLOCKING_INDICATORS = {
 # NPCI webhook simulation
 # ---------------------------------------------------------------------------
 
-NPCI_WEBHOOK_URL = os.environ.get("NPCI_WEBHOOK_URL", "http://127.0.0.1:8001")
+# On Vercel, VERCEL_URL is injected into the function environment and the mock
+# switch lives inside the same deployment (POST /npci/chargeback).
+_vercel_url = os.environ.get("VERCEL_URL", "").strip().rstrip("/")
+NPCI_WEBHOOK_URL = (
+    os.environ.get("NPCI_WEBHOOK_URL", "").strip()
+    or (f"https://{_vercel_url}" if _vercel_url else "")
+    or "http://127.0.0.1:8001"
+)
 NPCI_TIMEOUT_SECONDS = 4
 NPCI_MAX_ATTEMPTS = 2  # initial attempt + one retry
 

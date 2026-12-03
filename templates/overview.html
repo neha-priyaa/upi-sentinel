@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Fraud Operations Overview</h1>
+<div class="kpi-grid">
+  <div class="kpi"><div class="num">{{ total }}</div><div class="lbl">Disputes processed</div></div>
+  <div class="kpi teal"><div class="num">{{ n_auto }}</div><div class="lbl">Auto-refunds</div></div>
+  <div class="kpi red"><div class="num">{{ n_rej }}</div><div class="lbl">Rejected</div></div>
+  <div class="kpi amber"><div class="num">{{ n_flag }}</div><div class="lbl">Manual investigations</div></div>
+  <div class="kpi"><div class="num">{{ high }}</div><div class="lbl">High-risk disputes</div></div>
+</div>
+<h2>Latest audits</h2>
+{% if history %}
+<table>
+  <tr><th>Audit ID</th><th>Account</th><th>UTR</th><th>Category</th><th>Verdict</th><th>Risk</th><th>Time</th></tr>
+  {% for r in history %}
+  <tr>
+    <td><a href="/history?id={{ r.audit_id }}">{{ r.audit_id }}</a></td>
+    <td>{{ r.account_id }}</td><td class="num">{{ r.utr or "—" }}</td>
+    <td>{{ r.category }}</td>
+    <td>{% if r.verdict == "AUTO_REFUND" %}<span class="chip good">AUTO_REFUND</span>
+        {% elif r.verdict == "REJECT" %}<span class="chip bad">REJECT</span>
+        {% else %}<span class="chip warn">FLAG</span>{% endif %}</td>
+    <td>{{ r.risk_rating }}</td>
+    <td class="muted">{{ r.created_at[:19] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<div class="card">No disputes processed yet. Head to <a href="/dispute">New Dispute</a> and load a demo scenario.</div>
+{% endif %}
+{% endblock %}
