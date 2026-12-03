@@ -98,8 +98,7 @@ app = FastAPI(
 )
 
 
-def ctx(request: Request, **kw) -> dict:
-    kw["request"] = request
+def ctx(**kw) -> dict:
     kw["cfg"] = config
     kw["active"] = kw.get("active", "")
     return kw
@@ -116,8 +115,8 @@ def overview(request: Request):
     stats = store.overview_stats()
     bv = stats["by_verdict"]
     history = store.list_audit_records(limit=8)
-    return templates.TemplateResponse("overview.html", ctx(
-        request, active="overview",
+    return templates.TemplateResponse(request, "overview.html", ctx(
+        active="overview",
         total=stats["total_disputes"], n_auto=bv.get("AUTO_REFUND", 0),
         n_rej=bv.get("REJECT", 0), n_flag=bv.get("FLAG_FOR_MANUAL_INVESTIGATION", 0),
         high=stats["high_risk"], txns=stats["transactions"], history=history,
@@ -127,8 +126,8 @@ def overview(request: Request):
 @app.get("/dispute", response_class=HTMLResponse)
 def dispute_form(request: Request, example: int = 0):
     pre = next((e for e in EXAMPLES if e["id"] == example), None)
-    return templates.TemplateResponse("dispute_form.html", ctx(
-        request, active="dispute", examples=EXAMPLES, pre=pre,
+    return templates.TemplateResponse(request, "dispute_form.html", ctx(
+        active="dispute", examples=EXAMPLES, pre=pre,
         complaint=pre["complaint"] if pre else "",
         account=pre["account"] if pre else "", utr=pre["utr"] if pre else "",
     ))
@@ -157,8 +156,8 @@ def analyze(
             )
         except Exception as exc:  # noqa: BLE001
             error = f"Pipeline error (fail-safe: nothing was refunded): {exc}"
-    return templates.TemplateResponse("result.html", ctx(
-        request, active="dispute", error=error, audit=audit,
+    return templates.TemplateResponse(request, "result.html", ctx(
+        active="dispute", error=error, audit=audit,
         VERDICT=VERDICT, WebhookStatus=WebhookStatus,
         examples=EXAMPLES, complaint=complaint, account=account_id, utr=utr,
     ))
@@ -167,8 +166,8 @@ def analyze(
 @app.get("/ledger", response_class=HTMLResponse)
 def ledger(request: Request, q: str = "", status: str = ""):
     rows = get_store().search_transactions(query=q.strip(), status=status.strip(), limit=200)
-    return templates.TemplateResponse("ledger.html", ctx(
-        request, active="ledger", rows=rows, q=q, status=status, n=len(rows),
+    return templates.TemplateResponse(request, "ledger.html", ctx(
+        active="ledger", rows=rows, q=q, status=status, n=len(rows),
     ))
 
 
@@ -183,8 +182,8 @@ def history(request: Request, id: str = ""):
             for k in ("indicators", "rules", "reasoning", "extraction"):
                 raw[k] = json.loads(raw[k])
             selected = raw
-    return templates.TemplateResponse("history.html", ctx(
-        request, active="history", rows=rows, selected=selected, sel_id=id,
+    return templates.TemplateResponse(request, "history.html", ctx(
+        active="history", rows=rows, selected=selected, sel_id=id,
     ))
 
 
@@ -199,8 +198,8 @@ def webhooks(request: Request, event: str = ""):
             selected = dict(raw[0])
             selected["payload"] = json.loads(selected["payload"])
             selected["response_body"] = json.loads(selected["response_body"]) if selected["response_body"] else None
-    return templates.TemplateResponse("webhooks.html", ctx(
-        request, active="webhooks", events=events, selected=selected, sel_event=event,
+    return templates.TemplateResponse(request, "webhooks.html", ctx(
+        active="webhooks", events=events, selected=selected, sel_event=event,
         switch_url=config.NPCI_WEBHOOK_URL,
     ))
 
